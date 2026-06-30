@@ -27,41 +27,47 @@ namespace Sample_AI_Learning.CommonService
 
         public async Task<List<DocumentSearchResult>> SearchAsync(string userQuery, int topK = 5)
         {
-            //Rewrite query
-            var optimizedQuery = await _rewriter.RewriteAsync(userQuery);
-
-            var queryVector = await GetVector(optimizedQuery);
-
-            //filter the chunks strictly
-            var vectorResults = await GetStrictResults(queryVector, 20);
-
-            if (!vectorResults.Any())
-                vectorResults = await GetFallbackResults(queryVector, 20);
-
-            var ftsResults = await StrictFullTextSearchResults(userQuery, queryVector, 20);
-
-            for (int i = 0; i < vectorResults.Count; i++)
+            try
             {
-                vectorResults[i].VectorRank = i + 1;
-            }
+                //Rewrite query
+                var optimizedQuery = await _rewriter.RewriteAsync(userQuery);
 
-            for (int i = 0; i < ftsResults.Count; i++)
+                var queryVector = await GetVector(optimizedQuery);
+
+                //filter the chunks strictly
+                var vectorResults = await GetStrictResults(queryVector, 20);
+
+                if (!vectorResults.Any())
+                    vectorResults = await GetFallbackResults(queryVector, 20);
+
+                var ftsResults = await StrictFullTextSearchResults(userQuery, queryVector, 20);
+
+                for (int i = 0; i < vectorResults.Count; i++)
+                {
+                    vectorResults[i].VectorRank = i + 1;
+                }
+
+                for (int i = 0; i < ftsResults.Count; i++)
+                {
+                    ftsResults[i].FtsRank = i + 1;
+                }
+
+                var combined = await ReciprocalRankFusion(vectorResults, ftsResults, topK);
+
+                return combined;
+            }
+            catch (Exception ex)
             {
-                ftsResults[i].FtsRank = i + 1;
+                throw ex;
             }
-
-            var combined = await ReciprocalRankFusion(vectorResults, ftsResults, topK);
-
-            return combined;
         }
-
 
         private async Task<List<DocumentSearchResult>> ReciprocalRankFusion(List<DocumentSearchResult> vectorResults, List<DocumentSearchResult> ftsResults, int topK)
         {
             const int k = 60;
             var combined = vectorResults
                 .Concat(ftsResults)
-                .GroupBy(x => x.Document.id)
+                .GroupBy(x => x.DocumentDTO.id)
                 .Select(g =>
                 {
                     var item = g.First();
@@ -98,7 +104,13 @@ namespace Sample_AI_Learning.CommonService
             return await _context.Documents
                 .Select(x => new DocumentSearchResult
                 {
-                    Document = x,
+                    DocumentDTO = new DocumentDTO
+                    {
+                        id = x.id,
+                        content = x.content,
+                        source = x.source,
+                        chunk_index = x.chunk_index
+                    },
                     Distance = x.embedding.CosineDistance(queryVector)
                 })
                 .Where(x => x.Distance < 0.40)
@@ -115,7 +127,13 @@ namespace Sample_AI_Learning.CommonService
                         EF.Functions.PlainToTsQuery("english", query)))
                     .Select(x => new DocumentSearchResult
                     {
-                        Document = x,
+                        DocumentDTO = new DocumentDTO
+                        {
+                            id = x.id,
+                            content = x.content,
+                            source = x.source,
+                            chunk_index = x.chunk_index
+                        },
                         Distance = x.embedding.CosineDistance(queryVector)
                     })
                     .OrderBy(x => x.Distance)
@@ -140,7 +158,13 @@ namespace Sample_AI_Learning.CommonService
             return await _context.Documents
                 .Select(x => new DocumentSearchResult
                 {
-                    Document = x,
+                    DocumentDTO = new DocumentDTO
+                    {
+                        id = x.id,
+                        content = x.content,
+                        source = x.source,
+                        chunk_index = x.chunk_index
+                    },
                     Distance = x.embedding.CosineDistance(queryVector)
                 })
                 .OrderBy(x => x.Distance)

@@ -24,7 +24,7 @@ namespace Sample_AI_Learning.Plugins
 
             if (!results.Any()) return "No internal documentation found for this query.";
 
-            return string.Join("\n\n", results.Select(x => x.Document.content));
+            return string.Join("\n\n", results.Select(x => x.DocumentDTO.content));
         }
     }
 }

@@ -15,9 +15,19 @@ namespace Sample_AI_Learning
         public NpgsqlTsVector tsv { get; set; } = default!;
     }
 
+    public class DocumentDTO
+    {
+        public int id { get; set; }
+        public string content { get; set; }
+        public string source { get; set; } = string.Empty;
+        public int chunk_index { get; set; }
+        public DateTime createdat { get; set; } = DateTime.UtcNow;
+        public string? metadata { get; set; } // optional JSON (VERY useful later)
+    }
+
     public class DocumentSearchResult
     {
-        public Document Document { get; set; }
+        public DocumentDTO DocumentDTO { get; set; }
         public double VectorRank { get; set; }
 
         public double FtsRank { get; set; }

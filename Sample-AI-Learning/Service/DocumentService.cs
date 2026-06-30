@@ -95,7 +95,7 @@ namespace Sample_AI_Learning
                 return "No relevant context found in the database to answer this question.";
             }
 
-           var relevantChunks =  relevantChunkList.Select(x => x.Document.content);
+           var relevantChunks =  relevantChunkList.Select(x => x.DocumentDTO.content);
             //Build out context window with structural indicators
             var prompt = PromptBuilder.Build(question, relevantChunks);
 
